@@ -1,4 +1,4 @@
-FROM ruby:4.0.9
+FROM ruby:4.0.10
 
 # Install packages: build tools, postgres client libs, Node.js 22 and yarn
 RUN apt-get update -qq && apt-get install -qq --no-install-recommends \
