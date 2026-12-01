@@ -1,4 +1,6 @@
 class SubmissionsController < ApplicationController
+  LEGACY_ATTACHMENT_FIELD = /\Asubmission\[attachments\[\]([^\[\]]+)\]\z/
+
   skip_before_action :verify_authenticity_token, only: :start
   before_action :set_metadata
   before_action :build_submission, only: [:start, :create]
@@ -53,25 +55,30 @@ class SubmissionsController < ApplicationController
     )
   end
 
-  # Rack 3 parses the legacy `submission[attachments[]filename]` field
-  # naming (used by older integrators) as a nested hash instead of an
-  # array of hashes. Convert it to the documented shape so it survives
-  # strong parameters.
+  # Older integrators post attachments as `submission[attachments[]filename]`.
+  # Rack 2 parsed that into an array of hashes, Rails 8 / Rack 3 parse it into
+  # a single `"attachments["` hash where every further attachment overwrites
+  # the previous one. Rebuild the array from the raw form pairs (available for
+  # both url-encoded and multipart bodies) with the old Rack 2 semantics.
   def normalize_legacy_attachments!
     submission = params[:submission]
     return unless submission.is_a?(ActionController::Parameters)
+    return unless submission.key?("attachments[")
 
-    legacy = submission.delete("attachments[")
-    return unless legacy.is_a?(ActionController::Parameters)
-
-    filename = legacy["filename]"].presence || legacy["filename"].presence
-    body = legacy["body_base64]"].presence || legacy["body_base64"].presence
-    return if filename.blank? && body.blank?
-
-    submission[:attachments] = [{ "filename" => filename, "body_base64" => body }]
+    submission.delete("attachments[")
+    attachments = legacy_attachments
+    submission[:attachments] = attachments if attachments.any?
   end
 
-  private
+  def legacy_attachments
+    (request.request_parameters_list || []).each_with_object([]) do |(name, value), attachments|
+      field = name.to_s[LEGACY_ATTACHMENT_FIELD, 1]
+      next unless field && value.is_a?(String)
+
+      attachments << {} if attachments.empty? || attachments.last.key?(field)
+      attachments.last[field] = value
+    end
+  end
 
   def set_metadata
     @metadata.og.title = params[:title] || 'Návody.Digital: Podanie' # TODO
