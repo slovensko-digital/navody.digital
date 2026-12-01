@@ -29,7 +29,7 @@ Rails.application.configure do
 
   config.assets.unknown_asset_fallback = true
 
-  # Render exception templates for rescuable exceptions and raise for other exceptions.
+  # Raise exceptions instead of rendering exception templates.
   config.action_dispatch.show_exceptions = :none
 
   # Disable request forgery protection in test environment.

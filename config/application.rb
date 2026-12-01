@@ -57,6 +57,9 @@ module NavodySlovenskoDigital
 
     config.active_record.schema_format = :sql
 
+    # The app stores only plain files, it never generates image variants.
+    config.active_storage.variant_processor = :disabled
+
     config.exception_handler = {
       exceptions: {
         all: {

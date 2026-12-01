@@ -90,7 +90,7 @@ group :development do
   gem 'web-console'
   gem 'listen'
   gem 'letter_opener_web'
-  gem 'wdm', platforms: [:mingw, :mswin, :x64_mingw]
+  gem 'wdm', platforms: :windows
 end
 
 group :test do
@@ -102,7 +102,7 @@ group :test do
 end
 
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
-gem 'tzinfo-data', platforms: [:mingw, :mswin, :x64_mingw, :jruby]
+gem 'tzinfo-data', platforms: %i[windows jruby]
 gem 'hirb'
 
 gem "kamal", "~> 2.6", require: false
