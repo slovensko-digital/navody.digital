@@ -1328,6 +1328,13 @@ ALTER TABLE ONLY public.active_storage_variant_records ALTER COLUMN id SET DEFAU
 
 
 --
+-- Name: altcha_solutions id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.altcha_solutions ALTER COLUMN id SET DEFAULT nextval('public.altcha_solutions_id_seq'::regclass);
+
+
+--
 -- Name: apps id; Type: DEFAULT; Schema: public; Owner: -
 --
 
