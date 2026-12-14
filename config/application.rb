@@ -44,6 +44,8 @@ module NavodySlovenskoDigital
     # config.action_mailer.deliver_later_queue_name = :high_priority
 
     config.good_job.enable_cron = true
+    # Dequeue by scheduled_at, the GoodJob 5 default (backed by the 4.24 indexes).
+    config.good_job.dequeue_query_sort = :scheduled_at
     config.good_job.cron = {
       sitemap_refresh:                 { cron: "0 9 * * 1",  class: "SitemapRefreshJob" },
       check_or_sr_identifiers_status:  { cron: "0 9 * * *",  class: "EmailMeOrSrIdentifiersStatusEmailJob" },
