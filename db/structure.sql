@@ -2535,6 +2535,7 @@ ALTER TABLE ONLY upvs.submissions
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261214160000'),
 ('20261110175738'),
 ('20261110175737'),
 ('20261110175736'),
