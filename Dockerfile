@@ -1,11 +1,11 @@
 FROM ruby:4.0.10
 
-# Install packages: build tools, postgres client libs, Node.js 22 and yarn
+# Install packages: build tools, postgres client libs, Node.js 24 and yarn
 RUN apt-get update -qq && apt-get install -qq --no-install-recommends \
     curl \
     ca-certificates \
     gnupg \
-  && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
+  && curl -fsSL https://deb.nodesource.com/setup_24.x | bash - \
   && apt-get install -qq --no-install-recommends \
     build-essential \
     libpq-dev \
