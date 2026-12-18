@@ -39,4 +39,24 @@ RSpec.feature 'Admin Journeys', type: :feature do
 
     expect(find(:xpath, '//*[@id="step_position"]').value).to eq('3')
   end
+
+  scenario 'As an admin I want to turn off the login reminder on a journey' do
+    journey = create(:journey)
+
+    visit edit_admin_journey_path(journey)
+    expect(page).to have_checked_field('journey_show_login_reminder')
+
+    uncheck 'journey_show_login_reminder'
+    click_button 'Aktualizovať Journey'
+
+    visit journey_path(journey)
+    expect(page).to have_content(journey.title)
+    expect(page).not_to have_content('Aby ste na nič nezabudli')
+  end
+
+  scenario 'As an admin I want new journeys to show the login reminder' do
+    visit new_admin_journey_path
+
+    expect(page).to have_checked_field('journey_show_login_reminder')
+  end
 end

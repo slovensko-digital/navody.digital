@@ -1,4 +1,5 @@
 <div class="sdn-todo-list">
+  <% if @journey.show_login_reminder? %>
   <div style="background-color: #fffbe4; padding: 30px; margin-bottom: 30px;">
     <h2 class="govuk-heading-s">Aby ste na nič nezabudli</h2>
     <p style="font-size: 15px; opacity: 0.8">
@@ -10,6 +11,7 @@
       vedieť len vašu e-mailovú adresu.</p>
     <%= link_to 'Chcem sa prihlásiť', new_session_path(callback: journey_path(@journey)), class: 'govuk-button govuk-button__secondary', style: 'margin-bottom: 0' %>
   </div>
+  <% end %>
 
   <% if @current_step && @current_step.tasks.any? %>
     <div class="sdn-todo-list-box">

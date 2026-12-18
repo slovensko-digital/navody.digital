@@ -77,6 +77,7 @@ class Admin::JourneysController < Admin::AdminController
         :description,
         :position,
         :last_checked_on,
+        :show_login_reminder,
         categorization_attributes: [:id, category_ids: []]
     )
   end

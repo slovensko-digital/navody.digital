@@ -609,7 +609,8 @@ CREATE TABLE public.journeys (
     image_name text,
     custom_title character varying,
     last_checked_on date,
-    short_description text
+    short_description text,
+    show_login_reminder boolean DEFAULT true NOT NULL
 );
 
 
@@ -2459,6 +2460,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20250426123635'),
 ('20250426123636'),
 ('20250426170312'),
-('20251011094046');
+('20251011094046'),
+('20261218130000');
 
 
