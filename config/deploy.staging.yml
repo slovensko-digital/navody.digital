@@ -6,6 +6,7 @@ servers:
 env:
   clear:
     RAILS_ENV: production
+    ROLLBAR_ENV: staging
     GOOD_JOB_EXECUTION_MODE: async
     RAILS_LOG_LEVEL: info
     RAILS_LOG_TO_STDOUT: "true"

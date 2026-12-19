@@ -4,6 +4,8 @@ image: sd/navody-digital
 
 servers:
   web:
+    # Kamal does not run migrations, the new container migrates before it starts puma
+    cmd: sh -c "bundle exec rails db:migrate && exec bundle exec puma -C config/puma.rb"
     options:
       "add-host": host.docker.internal:host-gateway
 
