@@ -11,7 +11,8 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Ruby 3.2.9 is not built for ubuntu-26.04 (ubuntu-latest), only the latest 3.2.x is
+    runs-on: ubuntu-24.04
 
     env:
       PGHOST: localhost
@@ -40,6 +41,9 @@ jobs:
           NODE_OPTIONS: "--openssl-legacy-provider"
       - run: bundle exec rails db:test:prepare --trace
       - run: bundle exec rspec
+        env:
+          # Chrome 158 breaks Capybara 3.40 (teamcapybara/capybara#2865), Selenium downloads this one
+          SE_BROWSER_VERSION: "157"
 
   gitlab-push:
     needs: test

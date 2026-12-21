@@ -10,7 +10,8 @@ permissions:
 jobs:
   staging-deploy:
     name: Deploy to staging environment
-    runs-on: ubuntu-latest
+    # Ruby 3.2.9 is not built for ubuntu-26.04 (ubuntu-latest), only the latest 3.2.x is
+    runs-on: ubuntu-24.04
     environment: staging
 
     steps:

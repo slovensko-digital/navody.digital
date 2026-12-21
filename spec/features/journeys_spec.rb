@@ -22,6 +22,19 @@ RSpec.feature "Journeys", type: :feature do
 
     click_link 'Ďalší krok'
     expect(page).to have_content(step1.title)
+    expect(page).to have_content('Aby ste na nič nezabudli')
+  end
+
+  scenario 'As an anonymous user I do not see the login reminder on a journey that has it turned off' do
+    journey.update!(show_login_reminder: false)
+
+    visit journey_path(journey)
+    expect(page).to have_content(journey.title)
+    expect(page).not_to have_content('Aby ste na nič nezabudli')
+
+    visit journey_step_path(journey, step1)
+    expect(page).to have_content(task.title)
+    expect(page).not_to have_content('Aby ste na nič nezabudli')
   end
 
   scenario 'As an anonymous user I want to start an app' do
