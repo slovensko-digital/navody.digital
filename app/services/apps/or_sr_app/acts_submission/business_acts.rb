@@ -11,11 +11,10 @@ module Apps
       class BusinessActs
       def search_business(query)
         return [] unless query.present?
-        res = client.get('https://orsr.sk/orsr.webapiforms/search', s: query)
+        res = client.get('https://sluzby.orsr.sk/api/legal-person', 'Filter.CorporateBodyFullNameOrRegistrationNumber' => query)
 
         if res.success?
-          json = aspx_to_json(res.body)
-          Business.array_from_json(json)
+          Business.array_from_json(res.body)
         else
           Rails.logger.error res.body
           raise "Api fail"
@@ -23,15 +22,15 @@ module Apps
       end
 
       def search_acts(business)
-        if !business || business.oddiel.blank? || business.vlozka.blank? || business.name.blank?
+        if !business || business.section_code.blank? || business.vlozka.blank? || business.court_code.blank?
           return []
         end
 
         res = client.get(
-          'https://sluzby.orsr.sk/lookup/documents',
-          section: business.oddiel,
-          insertNumber: business.vlozka,
-          courtCode: business.name.last(2).first,
+          'https://sluzby.orsr.sk/api/legal-person/documents',
+          oddiel: business.section_code,
+          vlozka: business.vlozka,
+          sud: business.court_code,
         )
         if res.success?
           Act.array_from_json(res.body)
@@ -52,25 +51,21 @@ module Apps
         end
       end
 
-      def aspx_to_json(str)
-        aspx_to_json = str.gsub(/^\(/, '').gsub(/\);$/, '')
-        JSON.parse(aspx_to_json.force_encoding('UTF-8'))
-      end
-
       class Business
         include ActiveModel::Model
-        attr_accessor(:ico, :name, :address, :oddiel, :vlozka, :sud, :raw)
+        attr_accessor(:ico, :name, :address, :oddiel, :vlozka, :sud, :section_code, :court_code, :raw)
 
         def self.array_from_json(json)
-          json['aaData'].map do |business|
-            sub_data = JSON.parse(business[3])
+          json['data'].map do |business|
             new(
-              ico: business[0],
-              name: business[1],
-              address: business[2],
-              oddiel: sub_data['oddiel'],
-              vlozka: sub_data['vlozka'],
-              sud: sub_data['sud'],
+              ico: business['registrationNumber'],
+              name: business['corporateBodyFullName'],
+              address: business.values_at('physicalAddressLine1', 'physicalAddressLine2').compact_blank.join(', '),
+              oddiel: business['section'],
+              vlozka: business['insertNumber'],
+              sud: business['court'],
+              section_code: business.dig('fileReference', 'section'),
+              court_code: business.dig('fileReference', 'court'),
               raw: business,
             )
           end
@@ -84,17 +79,17 @@ module Apps
         def self.array_from_json(json)
           json.map do |act|
             new(
-              name: act['nazovListiny'],
+              name: act['name'],
               formatted_name: act['formattedName'],
               type: act['type'],
-              delivery_date: act['datumDorucenia'],
+              delivery_date: act['deliveryDate'],
               serial_number: act['serialNumber'],
               page_count: act['pageCount'],
               raw: act,
               make_copy: false,
               json_value: {
                 "id" => act['serialNumber'],
-                "name" => act['nazovListiny'],
+                "name" => act['name'],
                 "code" => act['serialNumber'],
                 "make_copy" => true
               }.to_json
