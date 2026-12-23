@@ -3,7 +3,7 @@ class EmailService
     def subscribe_to_newsletter(email, list_name)
       list = find_list(list_name)
 
-      raise "Contact list not found: #{list_name}" unless list[:id]
+      raise "Contact list not found: #{list_name}" unless list && list[:id]
 
       create_contact(email: email, listIds: [list[:id]], updateEnabled: true)
     end
@@ -11,7 +11,7 @@ class EmailService
     def subscribe_to_newsletter_with_doi(email, list_name)
       list = find_list(list_name)
 
-      raise "Contact list not found: #{list_name}" unless list[:id]
+      raise "Contact list not found: #{list_name}" unless list && list[:id]
 
       create_doi_contact(email: email, include_list_ids: [list[:id]])
     end

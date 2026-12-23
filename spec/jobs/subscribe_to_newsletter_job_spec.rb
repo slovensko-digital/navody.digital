@@ -17,7 +17,7 @@ RSpec.describe SubscribeToNewsletterJob, type: :job do
         expect(EmailService).to receive(:find_list).with('list-name').and_return(nil)
         expect{
           described_class.perform_now('email', 'list-name')
-        }.to raise_error(StandardError)
+        }.to raise_error(RuntimeError, 'Contact list not found: list-name')
       end
     end
   end
