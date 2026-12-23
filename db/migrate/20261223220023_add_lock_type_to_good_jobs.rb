@@ -2,6 +2,6 @@
 
 class AddLockTypeToGoodJobs < ActiveRecord::Migration[8.1]
   def change
-    add_column :good_jobs, :lock_type, :integer, limit: 2 unless column_exists?(:good_jobs, :lock_type)
+    add_column :good_jobs, :lock_type, :integer, limit: 2, if_not_exists: true
   end
 end
