@@ -1,15 +1,12 @@
 require 'rails_helper'
 
-# Specs in this file have access to a helper object that includes
-# the NotificationSubscriptionsHelper. For example:
-#
-# describe NotificationSubscriptionsHelper do
-#   describe "string concat" do
-#     it "concats two strings with spaces" do
-#       expect(helper.concat_strings("this","that")).to eq("this that")
-#     end
-#   end
-# end
 RSpec.describe NotificationSubscriptionsHelper, type: :helper do
-  pending "add some examples to (or delete) #{__FILE__}"
+  it 'includes the signed-in email and preselects a single notification type' do
+    user = create(:user)
+    helper.define_singleton_method(:current_user) { user }
+    form = Capybara.string(helper.render_notification_subscription_component(['VoteSubscription']))
+    expect(form).to have_field('notification_subscription_group[email]', type: 'hidden', with: user.email, visible: :all)
+    expect(form).to have_field('notification_subscription_group[selected_subscription_types][]',
+                               type: 'hidden', with: 'VoteSubscription', visible: :all)
+  end
 end

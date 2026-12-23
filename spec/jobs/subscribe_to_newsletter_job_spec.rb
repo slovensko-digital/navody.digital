@@ -2,7 +2,7 @@ require 'rails_helper'
 
 RSpec.describe SubscribeToNewsletterJob, type: :job do
   describe '#perform_now' do
-    it 'calls APIs' do
+    it 'subscribes the contact to the requested list' do
       expect(EmailService).to receive(:find_list).with('list-name').and_return(id: '34')
       expect(EmailService).to receive(:create_contact).with(
         email: 'email',
