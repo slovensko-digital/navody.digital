@@ -344,7 +344,7 @@ module UpvsSubmissions
       def get_datahub_corporate_body(cin, client: Faraday, datahub_url: ENV.fetch('DATAHUB_URL'), access_token: ENV.fetch('DATAHUB_ACCESS_TOKEN'))
         params = {
           :q => "cin:#{cin}",
-          :expand => 'rpo_organizations',
+          :expand => 'rpo2_organizations',
           :access_token => access_token
         }
 
@@ -352,8 +352,8 @@ module UpvsSubmissions
         JSON.parse(response.body)
       end
 
-      def effective_rpo_organization(organizations)
-        orgs = organizations.select{ |org| org['effective_to'] == nil }
+      def effective_rpo2_organization(organizations)
+        orgs = organizations.select{ |org| org.dig('data', 'termination').blank? }
 
         raise FuzsError.new if orgs.size != 1
 
@@ -381,17 +381,27 @@ module UpvsSubmissions
       end
 
       def load_stakeholders_from_cb(corporate_body)
-        rpo_organization = effective_rpo_organization(corporate_body['rpo_organizations'])
+        rpo_organization = effective_rpo2_organization(corporate_body['rpo2_organizations'])
 
-        stakeholders_data = rpo_organization.dig("stakeholder_entries")&.select{ |stakeholder| stakeholder['effective_to'] == nil &&  STAKEHOLDER_TYPE_IDS.include?(stakeholder.dig("stakeholder_type", "id")) }
+        stakeholders_data = rpo_organization.dig('data', 'stakeholders')&.select{ |stakeholder| stakeholder['validTo'].nil? && STAKEHOLDER_TYPE_CODES.include?(stakeholder.dig('stakeholderType', 'code')) }
 
-        stakeholders_data&.map do |data| Stakeholder.new(
-          full_name: data['full_name'], cin: data['cin'],
-          person_formatted_name: data['person_formatted_name'], person_given_names: data['person_given_names'], person_family_names: data['person_family_names'], person_prefixes: data['person_prefixes'], person_postfixes: data['person_postfixes'],
-          address_street: data['address_street'],  address_reg_number: data['address_reg_number'],  address_building_number: data['address_building_number'],  address_postal_code: data['address_postal_code'], address_municipality: data['address_municipality'], address_country: data['address_country'],
-          all_deposit_entries: @deposit_entries, identifiers_status: @identifiers_status
-        )
+        stakeholders_data&.map do |data|
+          person = data['personName'] || {}
+          address = data['address'] || {}
+
+          Stakeholder.new(
+            full_name: data['fullName'], cin: data['identifier'].to_s[/\A\d+\z/],
+            person_formatted_name: person['formatedName'], person_given_names: name_tokens(person['givenNames']), person_family_names: name_tokens(person['familyNames']),
+            person_prefixes: name_tokens(person['prefixes']), person_postfixes: name_tokens(person['postfixes']),
+            address_street: address['street'], address_reg_number: address['regNumber'], address_building_number: address['buildingNumber'],
+            address_postal_code: Array(address['postalCodes']).first, address_municipality: address.dig('municipality', 'value'), address_country: address.dig('country', 'value'),
+            all_deposit_entries: @deposit_entries, identifiers_status: @identifiers_status
+          )
         end
+      end
+
+      def name_tokens(tokens)
+        Array(tokens).map { |token| token.is_a?(Hash) ? token['value'] : token }
       end
 
       def load_stakeholders_from_json(stakeholders)
@@ -419,7 +429,8 @@ module UpvsSubmissions
         address
       end
 
-      STAKEHOLDER_TYPE_IDS = [5, 16]
+      # RPO V2 stakeholderType codes (CL010109): 99 = Spoločník v.o.s. / s.r.o.
+      STAKEHOLDER_TYPE_CODES = ['99']
     end
   end
 end

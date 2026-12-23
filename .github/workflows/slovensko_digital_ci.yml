@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     env:
       PGHOST: localhost
@@ -42,6 +42,9 @@ jobs:
       - run: bundle exec rails shakapacker:compile
       - run: bundle exec rails db:test:prepare --trace
       - run: bundle exec rspec
+        env:
+          # Chrome 158 breaks Capybara 3.40 (teamcapybara/capybara#2865), Selenium downloads this one
+          SE_BROWSER_VERSION: "157"
 
   gitlab-push:
     needs: test

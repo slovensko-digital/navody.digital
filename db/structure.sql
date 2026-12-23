@@ -625,7 +625,8 @@ CREATE TABLE public.journeys (
     image_name text,
     custom_title character varying,
     last_checked_on date,
-    short_description text
+    short_description text,
+    show_login_reminder boolean DEFAULT true NOT NULL
 );
 
 
@@ -2535,6 +2536,7 @@ ALTER TABLE ONLY upvs.submissions
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261218130000'),
 ('20261214160000'),
 ('20261110175738'),
 ('20261110175737'),
