@@ -1,8 +1,11 @@
+@use "sass:color";
+@use "sass:math";
+
 $font_family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
 $font_size: 16px;
 $line_height: 1.5;
 $container_width: 600px;
-$background_color: darken(white, 5%);
+$background_color: color.adjust(white, $lightness: -5%);
 $blue: #3a67e8;
 $grey: #767676;
 $green: #4cae18;
@@ -93,7 +96,7 @@ a {
   &:hover,
   &:focus,
   &:active {
-    color: lighten($blue, 20%) !important;
+    color: color.adjust($blue, $lightness: 20%) !important;
   }
 }
 
@@ -169,7 +172,7 @@ a {
 .footer p,
 .footer span,
 .footer a {
-  color: darken($grey, 5%);
+  color: color.adjust($grey, $lightness: -5%);
   font-size: $font_size - 2px;
   text-align: center;
   line-height: ($font_size - 2px) * 2;
@@ -209,8 +212,8 @@ a {
   &:hover,
   &:active,
   &:focus {
-    border-color: darken($green, 10%) !important;
-    background-color: darken($green, 10%) !important;
+    border-color: color.adjust($green, $lightness: -10%) !important;
+    background-color: color.adjust($green, $lightness: -10%) !important;
     color: white !important;
   }
 }
@@ -287,7 +290,7 @@ a {
   p,
   ul,
   ol {
-    margin-bottom: ($spacing / 3 * 2) !important;
+    margin-bottom: math.div($spacing, 3) * 2 !important;
 
     &:last-child {
       margin-bottom: 0 !important;
@@ -295,7 +298,7 @@ a {
   }
 
   .btn td.btn-spacer {
-    font-size: ($spacing / 3 * 2);
+    font-size: math.div($spacing, 3) * 2;
     line-height: 1;
   }
 
