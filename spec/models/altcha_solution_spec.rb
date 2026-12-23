@@ -9,6 +9,19 @@ RSpec.describe AltchaSolution, type: :model do
   end
 
   describe '.verify_and_save' do
+    it 'rejects malformed widget payloads without raising or storing them' do
+      [nil, 'invalid', [], 42, false].each do |value|
+        expect(described_class.verify_and_save(Base64.strict_encode64(value.to_json))).to be(false)
+      end
+      expect(described_class.count).to eq(0)
+    end
+
+    it 'stores only the verified fields when the widget includes extra metadata' do
+      payload = JSON.parse(Base64.decode64(solved_payload)).merge('widget_version' => '3', 'id' => 999_999)
+      expect(described_class.verify_and_save(Base64.strict_encode64(payload.to_json))).to be(true)
+      expect(described_class.sole.id).not_to eq(999_999)
+    end
+
     it 'accepts and stores a valid solution' do
       expect { expect(described_class.verify_and_save(solved_payload)).to be(true) }
         .to change(described_class, :count).by(1)
