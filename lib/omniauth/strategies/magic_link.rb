@@ -29,7 +29,7 @@ module OmniAuth
 
         options[:on_send_link]&.call(email, token)
 
-        redirect info_url + '?email=' + email
+        redirect "#{info_url}?#{URI.encode_www_form(email: email)}"
       end
 
       def callback_phase
