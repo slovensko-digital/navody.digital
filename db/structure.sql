@@ -1837,10 +1837,10 @@ CREATE UNIQUE INDEX index_active_storage_variant_records_uniqueness ON public.ac
 
 
 --
--- Name: index_altcha_solutions; Type: INDEX; Schema: public; Owner: -
+-- Name: index_altcha_solutions_on_signature; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX index_altcha_solutions ON public.altcha_solutions USING btree (algorithm, challenge, salt, signature, number);
+CREATE UNIQUE INDEX index_altcha_solutions_on_signature ON public.altcha_solutions USING btree (signature);
 
 
 --
@@ -2536,6 +2536,7 @@ ALTER TABLE ONLY upvs.submissions
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261223220040'),
 ('20261223220039'),
 ('20261223220038'),
 ('20261223220037'),

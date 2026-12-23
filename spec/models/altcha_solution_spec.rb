@@ -34,6 +34,13 @@ RSpec.describe AltchaSolution, type: :model do
       expect(described_class.verify_and_save(payload)).to be(false)
     end
 
+    it 'allows only one database record per verified signature' do
+      expect(described_class.verify_and_save(solved_payload)).to be(true)
+      duplicate = described_class.sole.dup
+      duplicate.salt = 'different metadata'
+      expect { duplicate.save! }.to raise_error(ActiveRecord::RecordNotUnique)
+    end
+
     it 'rejects a wrong number' do
       payload = JSON.parse(Base64.decode64(solved_payload)).merge('number' => 1)
 
