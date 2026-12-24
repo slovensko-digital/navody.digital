@@ -17,6 +17,11 @@
 //= require cookieconsent.min
 //= require jscookie
 
+// The server may have consumed the solution before newsletter delivery failed.
+$(document).on("ajax:error", "#newsletter-form", function () {
+  this.querySelector("altcha-widget")?.reset();
+});
+
 $(document).on("turbolinks:load", function () {
   // Initialize Cookie Bar
   window.cookieconsent.initialise({

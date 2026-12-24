@@ -19,6 +19,12 @@ RSpec.feature 'Browser flows', js: true do
     expect(page).to have_css('altcha-widget', text: 'Overené', wait: 10)
   end
 
+  def consume_altcha_solution
+    solve_altcha
+    solution = find('input[name="altcha"]', visible: :all).value
+    expect(AltchaSolution.verify_and_save(solution)).to be(true)
+  end
+
   scenario 'search, open a journey and read the first step' do
     journey = create(:journey, title: 'Vybavenie pasu')
     step = create(:step, journey: journey, title: 'Príprava dokladov')
@@ -107,6 +113,40 @@ RSpec.feature 'Browser flows', js: true do
     open_email_link
     expect(page).to have_text('Aktivovali ste si užitočné notifikácie')
     expect(NotificationSubscription.find_by!(email: 'jana@example.com', type: 'VoteSubscription').confirmed_at).to be_present
+  end
+
+  scenario 'offer a fresh newsletter challenge when the server rejects a reused solution' do
+    visit root_path
+    within('#newsletter-form') do
+      fill_in 'email', with: 'jana@example.com'
+      consume_altcha_solution
+      click_button 'Prihlásiť'
+    end
+    expect(page).to have_css('#newsletter-warning', text: 'robot')
+    expect(AltchaSolution.count).to eq(1)
+    within('#newsletter-form') { solve_altcha }
+  end
+
+  scenario 'retry newsletter signup after the provider fails without reloading the page' do
+    attempts = 0
+    allow(EmailService).to receive(:subscribe_to_newsletter_with_doi) do
+      attempts += 1
+      raise Faraday::TimeoutError if attempts == 1
+    end
+    visit root_path
+    within('#newsletter-form') do
+      fill_in 'email', with: 'jana@example.com'
+      solve_altcha
+      click_button 'Prihlásiť'
+    end
+    expect(page).to have_text('Nepodarilo sa prihlásiť na odber noviniek')
+    within('#newsletter-form') do
+      expect(page).to have_field('email', with: 'jana@example.com')
+      solve_altcha
+      click_button 'Prihlásiť'
+    end
+    expect(page).to have_css('#newsletter-success', text: 'Zaslali sme vám potvrdzujúci email')
+    expect(page).not_to have_css('#newsletter-warning')
   end
 
   scenario 'subscribe from the footer with a real ALTCHA solution' do
