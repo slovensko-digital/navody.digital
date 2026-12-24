@@ -28,9 +28,10 @@ class NotificationSubscriptionsController < ApplicationController
   end
 
   def confirm
-    @subscriptions = NotificationSubscription.where(confirmation_token: params[:id])
-    @subscriptions.each do |subscription|
-      subscription.confirm
+    @subscriptions = NotificationSubscription.confirm_by_token(params[:id])
+    if @subscriptions.empty?
+      redirect_to notification_subscription_groups_path,
+                  alert: 'Odkaz na potvrdenie odberu je neplatný, už bol použitý alebo vypršala jeho platnosť.'
     end
   end
 

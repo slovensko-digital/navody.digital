@@ -69,10 +69,22 @@ class NotificationSubscription < ApplicationRecord
   belongs_to :user, optional: true
   belongs_to :journey, optional: true
 
+  def self.confirm_by_token(token)
+    transaction do
+      # Older confirmations kept their token. A new request may reuse the same row.
+      subscriptions = where(confirmation_token: token, confirmation_sent_at: 24.hours.ago..Time.current)
+                      .where.not(confirmation_token: nil)
+                      .where('confirmed_at IS NULL OR confirmed_at < confirmation_sent_at')
+                      .order(:id).lock.to_a
+      subscriptions.each(&:confirm)
+    end
+  end
+
   def confirm
-    self.confirmed_at = Time.now.utc unless self.confirmed_at
+    self.confirmed_at ||= Time.current
+    self.confirmation_token = nil
+    save!
     add_email_to_list
-    save
   end
 
   def add_email_to_list

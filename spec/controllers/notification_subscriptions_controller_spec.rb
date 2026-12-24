@@ -135,24 +135,46 @@ RSpec.describe NotificationSubscriptionsController, type: :controller do
   end
 
   describe "GET #confirm" do
-    let!(:subscription1) { create(:notification_subscription, confirmation_token: 'token123') }
-    let!(:subscription2) { create(:notification_subscription, confirmation_token: 'token123') }
-
-    before do
-      allow(subscription1).to receive(:confirm)
-      allow(subscription2).to receive(:confirm)
-      allow(NotificationSubscription).to receive(:where).with(confirmation_token: 'token123')
-                                                           .and_return([subscription1, subscription2])
+    let(:token) { SecureRandom.uuid }
+    let!(:subscription) do
+      create(:notification_subscription, type: 'VoteSubscription', email: 'jana@example.com',
+             confirmation_token: token, confirmation_sent_at: 1.hour.ago)
     end
 
-    it "finds and confirms subscriptions by token" do
-      expect(subscription1).to receive(:confirm)
-      expect(subscription2).to receive(:confirm)
-
-      get :confirm, params: { id: 'token123' }
-
-      expect(assigns(:subscriptions)).to contain_exactly(subscription1, subscription2)
+    it 'confirms all selected subscriptions only once, even when the link is reopened' do
+      second = create(:notification_subscription, type: 'NewsletterSubscription', email: subscription.email,
+                      confirmation_token: token, confirmation_sent_at: 1.hour.ago)
+      expect { get :confirm, params: { id: token } }.to have_enqueued_job(SubscribeToNewsletterJob).twice
       expect(response).to have_http_status(:success)
+      expect(subscription.reload.confirmed_at).to be_present
+      expect(second.reload.confirmed_at).to be_present
+      expect { get :confirm, params: { id: token } }.not_to have_enqueued_job(SubscribeToNewsletterJob)
+    end
+
+    it 'honours the 24-hour validity period stated in the email' do
+      subscription.update!(confirmation_sent_at: 25.hours.ago)
+      expect { get :confirm, params: { id: token } }.not_to have_enqueued_job(SubscribeToNewsletterJob)
+      expect(response).to redirect_to(notification_subscription_groups_path)
+      expect(flash[:alert]).to be_present
+      expect(subscription.reload.confirmed_at).to be_nil
+    end
+
+    it 'does not display a success page for an unknown link' do
+      get :confirm, params: { id: SecureRandom.uuid }
+      expect(response).to redirect_to(notification_subscription_groups_path)
+      expect(flash[:alert]).to be_present
+    end
+
+    it 'ignores links already confirmed before the upgrade' do
+      subscription.update!(confirmed_at: 30.minutes.ago)
+      expect { get :confirm, params: { id: token } }.not_to have_enqueued_job(SubscribeToNewsletterJob)
+    end
+
+    it 'does not match subscriptions without a token for malformed links' do
+      subscription.update!(confirmation_token: nil)
+      get :confirm, params: { id: 'invalid' }
+      expect(response).to redirect_to(notification_subscription_groups_path)
+      expect(subscription.reload.confirmed_at).to be_nil
     end
   end
 end
