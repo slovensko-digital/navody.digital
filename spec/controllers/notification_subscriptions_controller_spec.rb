@@ -33,6 +33,17 @@ RSpec.describe NotificationSubscriptionsController, type: :controller do
     end
 
     context "as an anonymous user" do
+      render_views
+
+      it 'rejects a missing form as a bad request' do
+        expect { post :create, params: {}, xhr: true }.to raise_error(ActionController::ParameterMissing)
+      end
+
+      it 'renders validation errors when no options were submitted' do
+        post :create, params: { notification_subscription_group: { email: 'jana@example.com' } }, xhr: true
+        expect(response.body).to include('Vyberte si aspoň jeden typ notifikácie')
+      end
+
       it 'does not save partial subscriptions when the journey no longer exists' do
         params = blank_journey_params
         params[:notification_subscription_group][:selected_subscription_types].unshift('VoteSubscription')
@@ -105,6 +116,8 @@ RSpec.describe NotificationSubscriptionsController, type: :controller do
     end
 
     context "when ALTCHA verification fails" do
+      render_views
+
       before do
         allow(AltchaSolution).to receive(:verify_and_save).and_return(false)
       end
@@ -116,8 +129,10 @@ RSpec.describe NotificationSubscriptionsController, type: :controller do
       end
 
       it 'retains the selected journey so the form can be submitted again' do
+        blank_journey_params[:notification_subscription_group].delete(:subscription_types)
         post :create, params: blank_journey_params, xhr: true
         expect(assigns(:group).journey).to eq(blank_journey)
+        expect(response.body).to include('BlankJourneySubscription', 'journey_id')
         expect(NotificationSubscription.count).to eq(0)
       end
     end

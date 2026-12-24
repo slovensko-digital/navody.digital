@@ -6,10 +6,11 @@ class NotificationSubscriptionsController < ApplicationController
   end
 
   def create
-    params[:notification_subscription_group][:selected_subscription_types] ||= []
-    @group = NotificationSubscriptionGroup.new(notification_group_params.except(:more))
+    attributes = notification_group_params
+    journey_id = attributes.delete(:journey_id)
+    @group = NotificationSubscriptionGroup.new(attributes)
+    @group.subscription_types ||= @group.selected_subscription_types
     @group.user = current_user
-    journey_id = params[:notification_subscription_group][:journey_id]
     @group.journey = Journey.find_by(id: journey_id) if journey_id.present?
 
     if AltchaSolution.verify_and_save(params[:altcha])
@@ -38,11 +39,8 @@ class NotificationSubscriptionsController < ApplicationController
   private
 
   def notification_group_params
-    params.require(:notification_subscription_group).permit(
-      :email,
-      :more,
-      selected_subscription_types: [],
-      subscription_types: []
-    )
+    params.expect(notification_subscription_group: [
+      :email, :journey_id, selected_subscription_types: [], subscription_types: []
+    ])
   end
 end
