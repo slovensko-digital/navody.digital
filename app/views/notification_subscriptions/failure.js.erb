@@ -1,2 +1,2 @@
-$('#new_subscription_notification_group').replaceWith('<%=j render partial: 'form', object: @group %>');
-$('.altcha-error').html('Nie sme si isti, či nie ste robot... zaškrtli ste, že nie ste?');
+<%= render template: 'notification_subscriptions/new' %>
+$('#<%= notification_form_id %> .altcha-error').text('Overenie sa nepodarilo. Skúste znova zaškrtnúť „Nie som robot“.');

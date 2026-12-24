@@ -163,6 +163,31 @@ RSpec.feature 'Browser flows', js: true do
     expect(NotificationSubscription.sole.journey).to eq(journey)
   end
 
+  scenario 'retry and submit only the second notification form on a journey' do
+    journey = create(:journey, description: <<~HTML)
+      <notification-subscription types="VoteSubscription,NewsletterSubscription"></notification-subscription>
+      <notification-subscription types="BlankJourneySubscription,NewsletterSubscription"></notification-subscription>
+    HTML
+    visit journey_path(journey)
+    first_group, second_group = all('.notification-subscription-group', count: 2)
+    within(second_group) do
+      find('label', text: 'Chcem odoberať informácie k tomuto návodu').click
+      fill_in 'Emailová adresa', with: 'jana@example.com'
+      consume_altcha_solution
+      click_button 'Chcem dostávať tieto notifikácie'
+      expect(page).to have_css('.altcha-error', text: 'robot')
+      expect(page).to have_checked_field('Chcem odoberať informácie k tomuto návodu', visible: :all)
+      solve_altcha
+      click_button 'Chcem dostávať tieto notifikácie'
+      expect(page).to have_text('odkaz na potvrdenie odberu')
+    end
+    within(first_group) do
+      expect(page).to have_unchecked_field('Chcem dostávať upozornenia k voľbám', visible: :all)
+      expect(page).to have_field('Emailová adresa', with: '')
+    end
+    expect(NotificationSubscription.sole.journey).to eq(journey)
+  end
+
   scenario 'offer a fresh newsletter challenge when the server rejects a reused solution' do
     visit root_path
     within('#newsletter-form') do
