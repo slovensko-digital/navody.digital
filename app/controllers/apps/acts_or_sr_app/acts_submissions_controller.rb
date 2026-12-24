@@ -44,10 +44,10 @@ module Apps
         # to mark selected as checked
         if back
           acts_params = params.require(:apps_or_sr_app_acts_submission_application_form)[:acts]
-          acts_list = JSON.parse(acts_params)
-
-          acts_list.each do |a|
-            @acts.select { |act| act.serial_number == a["id"] }.first.make_copy = true
+          selected_ids = JSON.parse(acts_params).pluck('id').to_set
+          @acts.each { |act| act.make_copy = selected_ids.include?(act.serial_number) }
+          unless selected_ids.subset?(@acts.map(&:serial_number).to_set)
+            @application_form.errors.add(:acts_list, 'Niektoré vybrané listiny už nie sú dostupné. Skontrolujte výber.')
           end
         end
 

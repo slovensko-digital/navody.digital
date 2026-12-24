@@ -6,12 +6,14 @@ class NotificationSubscriptionsController < ApplicationController
   end
 
   def create
-    params[:notification_subscription_group][:selected_subscription_types] ||= []
-    @group = NotificationSubscriptionGroup.new(notification_group_params.except(:more))
+    attributes = notification_group_params
+    journey_id = attributes.delete(:journey_id)
+    @group = NotificationSubscriptionGroup.new(attributes)
+    @group.subscription_types ||= @group.selected_subscription_types
+    @group.user = current_user
+    @group.journey = Journey.find_by(id: journey_id) if journey_id.present?
 
     if AltchaSolution.verify_and_save(params[:altcha])
-      @group.user = current_user
-      @group.journey = Journey.find(params[:notification_subscription_group][:journey_id]) if params[:notification_subscription_group][:journey_id].present?
       respond_to do |format|
         if @group.save
           format.js
@@ -21,26 +23,24 @@ class NotificationSubscriptionsController < ApplicationController
       end
     else
       respond_to do |format|
-        format.js { render :failure, status: :unprocessable_entity}
+        format.js { render :failure, status: :unprocessable_content}
       end
     end
   end
 
   def confirm
-    @subscriptions = NotificationSubscription.where(confirmation_token: params[:id])
-    @subscriptions.each do |subscription|
-      subscription.confirm
+    @subscriptions = NotificationSubscription.confirm_by_token(params[:id])
+    if @subscriptions.empty?
+      redirect_to notification_subscription_groups_path,
+                  alert: 'Odkaz na potvrdenie odberu je neplatný, už bol použitý alebo vypršala jeho platnosť.'
     end
   end
 
   private
 
   def notification_group_params
-    params.require(:notification_subscription_group).permit(
-      :email,
-      :more,
-      selected_subscription_types: [],
-      subscription_types: []
-    )
+    params.expect(notification_subscription_group: [
+      :email, :journey_id, selected_subscription_types: [], subscription_types: []
+    ])
   end
 end

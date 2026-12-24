@@ -11,7 +11,6 @@ permissions:
 
 jobs:
   test:
-    # Ruby 3.2.9 is not built for ubuntu-26.04 (ubuntu-latest), only the latest 3.2.x is
     runs-on: ubuntu-24.04
 
     env:
@@ -30,15 +29,17 @@ jobs:
         options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: yarn
 
-      - run: yarn install
-      - run: bundle exec rails webpacker:compile
-        env:
-          NODE_OPTIONS: "--openssl-legacy-provider"
+      - run: yarn install --frozen-lockfile
+      - run: bundle exec rails shakapacker:compile
       - run: bundle exec rails db:test:prepare --trace
       - run: bundle exec rspec
         env:
@@ -52,7 +53,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 

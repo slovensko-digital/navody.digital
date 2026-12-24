@@ -76,8 +76,8 @@ class AdminFormBuilder < ActionView::Helpers::FormBuilder
 
   def check_box(method, options = {}, checked_value = "1", unchecked_value = "0")
     @template.content_tag(:div, class: 'govuk-checkboxes__item') do
-      super(method, options.merge({ class: 'govuk-checkboxes__input' }), checked_value = "1", unchecked_value = "0") +
-        @template.label(:label, method, class: 'govuk-label govuk-checkboxes__label')
+      super(method, options.merge(class: 'govuk-checkboxes__input'), checked_value, unchecked_value) +
+        label(method, class: 'govuk-label govuk-checkboxes__label')
     end
   end
 

@@ -1,4 +1,4 @@
-<%= form_with model: @submission, id: dom_id(@submission), html: { novalidate: true } do |f| %>
+<%= form_with model: @submission, id: dom_id(@submission), html: { novalidate: true, multipart: true } do |f| %>
   <%= f.hidden_field :callback_url %>
   <%= f.hidden_field :callback_step_path %>
   <%= f.hidden_field :callback_step_status %>
@@ -13,8 +13,8 @@
       Pripravené súbory tohto podania si môžete teraz stiahnuť alebo Vám ich zašleme na email s ďalšími inštrukciami.
     </p>
     <% @submission.attachments.each do |attachment| %>
-      <%= hidden_field_tag 'submission[attachments[]filename]', attachment['filename'] %>
-      <%= hidden_field_tag 'submission[attachments[]body_base64]', attachment['body_base64'] %>
+      <%= hidden_field_tag 'submission[attachments][][filename]', attachment['filename'] %>
+      <%= hidden_field_tag 'submission[attachments][][body_base64]', attachment['body_base64'] %>
     <% end %>
   <% end %>
 
