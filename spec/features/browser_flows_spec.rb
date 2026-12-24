@@ -117,19 +117,30 @@ RSpec.feature 'Browser flows', js: true do
 
   scenario 'subscribe to two upcoming journeys without replacing the first subscription' do
     journeys = create_list(:journey, 2, published_status: 'BLANK', description: '')
-    journeys.each do |journey|
+    links = journeys.map do |journey|
       visit journey_path(journey)
       within('#new_subscription_notification_group') do
         find('label', text: 'Chcem odoberať informácie k tomuto návodu').click
+        find('label', text: 'Chcem odoberať pravidelné novinky').click
         fill_in 'Emailová adresa', with: 'jana@example.com'
         solve_altcha
         click_button 'Chcem dostávať tieto notifikácie'
       end
       expect(page).to have_text('odkaz na potvrdenie odberu')
+      perform_enqueued_jobs
+      URI.parse(link_in_last_email).request_uri
     end
     subscriptions = NotificationSubscription.where(email: 'jana@example.com', type: 'BlankJourneySubscription')
     expect(subscriptions.pluck(:journey_id)).to match_array(journeys.map(&:id))
     expect(subscriptions.pluck(:confirmation_token).uniq.size).to eq(2)
+    visit links.last
+    expect(page).to have_text('Chcem odoberať pravidelné novinky')
+    expect(subscriptions.where.not(confirmed_at: nil).pluck(:journey_id)).to eq([journeys.last.id])
+    visit links.first
+    expect(page).to have_text('Aktivovali ste si užitočné notifikácie')
+    expect(page).not_to have_text('Chcem odoberať pravidelné novinky')
+    expect(subscriptions.where.not(confirmed_at: nil).count).to eq(2)
+    expect(NotificationSubscription.where(type: 'NewsletterSubscription').sole.confirmed_at).to be_present
   end
 
   scenario 'retry a journey subscription after the server rejects a reused solution' do
