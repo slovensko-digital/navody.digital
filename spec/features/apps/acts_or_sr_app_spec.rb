@@ -1,6 +1,13 @@
 require 'rails_helper'
 
 RSpec.feature 'OR SR document copies', js: true do
+  let(:documents) do
+    [
+      { serialNumber: 11, name: 'Spoločenská zmluva', type: 1, pageCount: 2 },
+      { serialNumber: 12, name: 'Účtovná závierka', type: 5, pageCount: 3 }
+    ]
+  end
+
   before do
     stubs = Faraday::Adapter::Test::Stubs.new
     stubs.get('/api/legal-person') do
@@ -13,10 +20,7 @@ RSpec.feature 'OR SR document copies', js: true do
       }.to_json]
     end
     stubs.get('/api/legal-person/documents') do
-      [200, { 'Content-Type' => 'application/json' }, [
-        { serialNumber: 11, name: 'Spoločenská zmluva', type: 1, pageCount: 2 },
-        { serialNumber: 12, name: 'Účtovná závierka', type: 5, pageCount: 3 }
-      ].to_json]
+      [200, { 'Content-Type' => 'application/json' }, documents.to_json]
     end
     client = Faraday.new do |connection|
       connection.response :json
@@ -70,5 +74,16 @@ RSpec.feature 'OR SR document copies', js: true do
     expect(page).to have_checked_field('handle_all', visible: :all)
     find('label', text: 'Vybrať všetky').click
     expect(page).not_to have_css('#acts_box input:checked', visible: :all)
+  end
+
+  scenario 'return to an updated registry list when a selected document disappears' do
+    find('label', text: 'Vybrať všetky').click
+    click_button 'Pokračovať'
+    expect(page).to have_button('Späť')
+    documents.pop
+    click_button 'Späť'
+    expect(page).to have_css('[role="alert"]', text: 'už nie sú dostupné')
+    expect(page).to have_checked_field('act_11', visible: :all)
+    expect(page).not_to have_text('Účtovná závierka')
   end
 end
