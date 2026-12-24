@@ -40,7 +40,7 @@
   <% end %>
 
   <div class="govuk-form-group">
-    <% if !form.journey.nil? and form.journey.blank? %>
+    <% if form.journey && form.subscription_types.include?('BlankJourneySubscription') %>
       <%= hidden_field_tag 'notification_subscription_group[journey_id]', form.journey.id %>
     <% end %>
     <altcha-widget language="sk" configuration="<%= { hideLogo: true, hideFooter: true }.to_json %>" challenge="<%= altcha_url %>"></altcha-widget>

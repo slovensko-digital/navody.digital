@@ -7,6 +7,7 @@ RSpec.feature "Notification subscription components" do
   scenario 'inserts notification subscription component in a journey' do
     visit journey_path(journey)
     expect(page).to have_button('Chcem dostávať tieto notifikácie')
+    expect(page).to have_field('notification_subscription_group[journey_id]', type: 'hidden', with: journey.id.to_s, visible: :all)
   end
 
   scenario 'inserts notification subscription component in a step' do

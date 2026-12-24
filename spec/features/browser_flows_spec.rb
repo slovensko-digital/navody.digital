@@ -115,6 +115,43 @@ RSpec.feature 'Browser flows', js: true do
     expect(NotificationSubscription.find_by!(email: 'jana@example.com', type: 'VoteSubscription').confirmed_at).to be_present
   end
 
+  scenario 'subscribe to two upcoming journeys without replacing the first subscription' do
+    journeys = create_list(:journey, 2, published_status: 'BLANK', description: '')
+    journeys.each do |journey|
+      visit journey_path(journey)
+      within('#new_subscription_notification_group') do
+        find('label', text: 'Chcem odoberať informácie k tomuto návodu').click
+        fill_in 'Emailová adresa', with: 'jana@example.com'
+        solve_altcha
+        click_button 'Chcem dostávať tieto notifikácie'
+      end
+      expect(page).to have_text('odkaz na potvrdenie odberu')
+    end
+    subscriptions = NotificationSubscription.where(email: 'jana@example.com', type: 'BlankJourneySubscription')
+    expect(subscriptions.pluck(:journey_id)).to match_array(journeys.map(&:id))
+    expect(subscriptions.pluck(:confirmation_token).uniq.size).to eq(2)
+  end
+
+  scenario 'retry a journey subscription after the server rejects a reused solution' do
+    journey = create(:journey, description: '<notification-subscription types="BlankJourneySubscription" />')
+    visit journey_path(journey)
+    within('#new_subscription_notification_group') do
+      fill_in 'Emailová adresa', with: 'jana@example.com'
+      consume_altcha_solution
+      click_button 'Chcem dostávať tieto notifikácie'
+    end
+    expect(page).to have_css('.altcha-error', text: 'robot')
+    within('#new_subscription_notification_group') do
+      expect(page).to have_field('Emailová adresa', with: 'jana@example.com')
+      solve_altcha
+      click_button 'Chcem dostávať tieto notifikácie'
+    end
+    expect(page).to have_text('odkaz na potvrdenie odberu')
+    open_email_link
+    expect(page).to have_text('Aktivovali ste si užitočné notifikácie')
+    expect(NotificationSubscription.sole.journey).to eq(journey)
+  end
+
   scenario 'offer a fresh newsletter challenge when the server rejects a reused solution' do
     visit root_path
     within('#newsletter-form') do

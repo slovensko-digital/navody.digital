@@ -8,10 +8,11 @@ class NotificationSubscriptionsController < ApplicationController
   def create
     params[:notification_subscription_group][:selected_subscription_types] ||= []
     @group = NotificationSubscriptionGroup.new(notification_group_params.except(:more))
+    @group.user = current_user
+    journey_id = params[:notification_subscription_group][:journey_id]
+    @group.journey = Journey.find_by(id: journey_id) if journey_id.present?
 
     if AltchaSolution.verify_and_save(params[:altcha])
-      @group.user = current_user
-      @group.journey = Journey.find(params[:notification_subscription_group][:journey_id]) if params[:notification_subscription_group][:journey_id].present?
       respond_to do |format|
         if @group.save
           format.js

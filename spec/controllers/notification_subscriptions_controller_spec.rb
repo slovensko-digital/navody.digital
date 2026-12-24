@@ -33,6 +33,24 @@ RSpec.describe NotificationSubscriptionsController, type: :controller do
     end
 
     context "as an anonymous user" do
+      it 'does not save partial subscriptions when the journey no longer exists' do
+        params = blank_journey_params
+        params[:notification_subscription_group][:selected_subscription_types].unshift('VoteSubscription')
+        blank_journey.destroy!
+        post :create, params: params, xhr: true
+        expect(response).to render_template(:new)
+        expect(assigns(:group).errors[:selected_subscription_types]).to be_present
+        expect(NotificationSubscription.count).to eq(0)
+      end
+
+      it 'rejects obsolete notification types without raising an exception' do
+        params = valid_params
+        params[:notification_subscription_group][:selected_subscription_types] = ['RemovedSubscription']
+        post :create, params: params, xhr: true
+        expect(response).to render_template(:new)
+        expect(NotificationSubscription.count).to eq(0)
+      end
+
       it "creates a notification subscription group" do
         post :create, params: valid_params, xhr: true
         expect(assigns(:group)).to be_a(NotificationSubscriptionGroup)
@@ -54,6 +72,18 @@ RSpec.describe NotificationSubscriptionsController, type: :controller do
     context "as a logged in user" do
       before do
         session[:user_id] = user.id
+      end
+
+      it 'keeps one confirmed subscription per journey for a signed-in subscriber' do
+        other = create(:journey, published_status: 'BLANK')
+        params = blank_journey_params
+        params[:notification_subscription_group][:email] = user.email
+        [blank_journey, other, blank_journey].each do |journey|
+          params[:notification_subscription_group][:journey_id] = journey.id
+          post :create, params: params, xhr: true
+        end
+        subscriptions = NotificationSubscription.where(email: user.email).where.not(confirmed_at: nil)
+        expect(subscriptions.pluck(:journey_id)).to match_array([blank_journey.id, other.id])
       end
 
       it "creates a notification subscription group" do
@@ -83,6 +113,12 @@ RSpec.describe NotificationSubscriptionsController, type: :controller do
         post :create, params: valid_params, xhr: true
         expect(response).to render_template(:failure)
         expect(response).to have_http_status(:unprocessable_content)
+      end
+
+      it 'retains the selected journey so the form can be submitted again' do
+        post :create, params: blank_journey_params, xhr: true
+        expect(assigns(:group).journey).to eq(blank_journey)
+        expect(NotificationSubscription.count).to eq(0)
       end
     end
 
