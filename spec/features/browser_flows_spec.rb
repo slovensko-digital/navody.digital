@@ -65,6 +65,29 @@ RSpec.feature 'Browser flows', js: true do
     expect(page).to have_css('.user-info', text: 'Prihlásiť')
   end
 
+  scenario 'keep the spam check in the site style' do
+    visit '/notifikacie'
+    expect(page).to have_css('altcha-widget label', minimum: 2)
+
+    styles = page.evaluate_script(<<~JS)
+      (() => {
+        const widget = document.querySelector('#newsletter-form altcha-widget');
+        const box = widget.querySelector('.altcha');
+        const form = document.querySelector('.notification-subscription-group form');
+        return {
+          background: getComputedStyle(box).backgroundColor,
+          textFollowsFooter: getComputedStyle(box).color === getComputedStyle(widget.parentElement).color,
+          gap: form.querySelector('[type=submit]').getBoundingClientRect().top -
+            form.querySelector('altcha-widget').getBoundingClientRect().bottom
+        };
+      })()
+    JS
+
+    expect(styles['background']).to eq('rgba(0, 0, 0, 0)')
+    expect(styles['textFollowsFooter']).to be(true)
+    expect(styles['gap']).to be >= 8
+  end
+
   scenario 'open the mobile menu and navigate to notifications' do
     page.current_window.resize_to(390, 844)
     visit root_path
