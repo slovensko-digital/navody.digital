@@ -15,7 +15,7 @@ RSpec.feature "Healthcheck", type: :feature do
 
   context 'when healthcheck fails' do
     scenario 'unexpected error in health check' do
-      allow_any_instance_of(HealthController).to receive(:all_database_healthy?).and_raise(StandardError, 'Unexpected error')
+      allow(DatahubRecord).to receive(:with_connection).and_raise(ActiveRecord::ConnectionTimeoutError)
 
       visit health_path
 

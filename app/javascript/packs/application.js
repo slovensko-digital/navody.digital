@@ -14,7 +14,16 @@
 import "../application.sass";
 import "controllers";
 import { initAll } from "navody-digital-frontend";
-import "script-loader!altcha/dist/altcha.umd.cjs";
+import "altcha";
+import "altcha/i18n/sk";
+
+// Keep the short Slovak labels used before altcha 3 (its own ones are longer).
+globalThis.$altcha.i18n.set("sk", {
+  ...globalThis.$altcha.i18n.get("sk"),
+  label: "Nie som robot",
+  verifying: "Overujem...",
+  verified: "Overené",
+});
 
 const deleteOriginalElement = (domElement) => {
   if (domElement) {

@@ -1,4 +1,6 @@
 class SubmissionsController < ApplicationController
+  LEGACY_ATTACHMENT_FIELD = /\Asubmission\[attachments\[\]([^\[\]]+)\]\z/
+
   skip_before_action :verify_authenticity_token, only: :start
   before_action :set_metadata
   before_action :build_submission, only: [:start, :create]
@@ -12,7 +14,7 @@ class SubmissionsController < ApplicationController
     if @submission.save
       redirect_to @submission
     else
-      render :start, status: :unprocessable_entity
+      render :start, status: :unprocessable_content
     end
   end
 
@@ -40,6 +42,7 @@ class SubmissionsController < ApplicationController
   private
 
   def submission_params
+    normalize_legacy_attachments!
     params.require(:submission).permit(
       :email,
       :callback_url,
@@ -52,7 +55,30 @@ class SubmissionsController < ApplicationController
     )
   end
 
-  private
+  # Older integrators post attachments as `submission[attachments[]filename]`.
+  # Rack 2 parsed that into an array of hashes, Rails 8 / Rack 3 parse it into
+  # a single `"attachments["` hash where every further attachment overwrites
+  # the previous one. Rebuild the array from the raw form pairs (available for
+  # both url-encoded and multipart bodies) with the old Rack 2 semantics.
+  def normalize_legacy_attachments!
+    submission = params[:submission]
+    return unless submission.is_a?(ActionController::Parameters)
+    return unless submission.key?("attachments[")
+
+    submission.delete("attachments[")
+    attachments = legacy_attachments
+    submission[:attachments] = attachments if attachments.any?
+  end
+
+  def legacy_attachments
+    (request.request_parameters_list || []).each_with_object([]) do |(name, value), attachments|
+      field = name.to_s[LEGACY_ATTACHMENT_FIELD, 1]
+      next unless field && value.is_a?(String)
+
+      attachments << {} if attachments.empty? || attachments.last.key?(field)
+      attachments.last[field] = value
+    end
+  end
 
   def set_metadata
     @metadata.og.title = params[:title] || 'Návody.Digital: Podanie' # TODO

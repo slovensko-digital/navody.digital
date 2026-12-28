@@ -158,3 +158,18 @@ a.sdn-timeline-dropdown__option {
   background-color: #ffbf47;
   box-shadow: none;
 }
+// ALTCHA 3 defaults to a white 320px box. Keep the transparent widget that
+// follows the surrounding text colour, so it fits the blue footer.
+altcha-widget {
+  --altcha-color-base: transparent;
+  --altcha-color-base-content: currentColor;
+  --altcha-border-color: #a0a0a0;
+  --altcha-border-radius: 3px;
+  --altcha-input-background-color: #fff;
+  --altcha-max-width: 260px;
+}
+
+.notification-subscription-group altcha-widget {
+  display: block;
+  margin-bottom: 10px;
+}

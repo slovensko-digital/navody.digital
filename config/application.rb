@@ -9,10 +9,7 @@ Bundler.require(*Rails.groups)
 module NavodySlovenskoDigital
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
-    config.load_defaults 7.0
-
-    # remove when `config.load_defaults` changes to 7.x
-    config.active_support.cache_format_version = 7.0
+    config.load_defaults 8.1
 
     # Configuration for the application, engines, and railties goes here.
     #
@@ -47,6 +44,8 @@ module NavodySlovenskoDigital
     # config.action_mailer.deliver_later_queue_name = :high_priority
 
     config.good_job.enable_cron = true
+    # Dequeue by scheduled_at, the GoodJob 5 default (backed by the 4.24 indexes).
+    config.good_job.dequeue_query_sort = :scheduled_at
     config.good_job.cron = {
       sitemap_refresh:                 { cron: "0 9 * * 1",  class: "SitemapRefreshJob" },
       check_or_sr_identifiers_status:  { cron: "0 9 * * *",  class: "EmailMeOrSrIdentifiersStatusEmailJob" },
@@ -59,6 +58,9 @@ module NavodySlovenskoDigital
     config.action_mailer.deliver_later_queue_name = "default"
 
     config.active_record.schema_format = :sql
+
+    # The app stores only plain files, it never generates image variants.
+    config.active_storage.variant_processor = :disabled
 
     config.exception_handler = {
       exceptions: {

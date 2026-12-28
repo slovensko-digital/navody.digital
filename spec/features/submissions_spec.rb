@@ -10,6 +10,17 @@ RSpec.feature "Submissions feature", type: :feature do
     click_button 'Podať'
   end
 
+  scenario 'keep a large attachment across both submission forms', js: true do
+    content = Base64.strict_encode64('a' * (3.megabytes + 1))
+    visit test_submissions_path
+    # Set the generated payload directly instead of sending four million keystrokes.
+    page.execute_script('document.getElementById("attachment_1_content_encoded").value = arguments[0]', content)
+    click_button 'Podať'
+    click_button 'Súbory chcem len stiahnuť'
+    expect(page).to have_link('Stiahnuť súbor')
+    expect(Submission.sole.attachments.first.fetch('body_base64')).to eq(content)
+  end
+
   scenario 'As an anonymous user I can send submission instructions to my email and continue' do
     submit_tax_submission
 

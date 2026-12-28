@@ -1,15 +1,14 @@
 require 'rails_helper'
 
-# Specs in this file have access to a helper object that includes
-# the UserStepsHelper. For example:
-#
-# describe UserStepsHelper do
-#   describe "string concat" do
-#     it "concats two strings with spaces" do
-#       expect(helper.concat_strings("this","that")).to eq("this that")
-#     end
-#   end
-# end
 RSpec.describe UserStepsHelper, type: :helper do
-  pending "add some examples to (or delete) #{__FILE__}"
+  it 'shows progress for a started step and marks only its current option' do
+    step = UserStep.new(status: 'started')
+    expect(helper.user_step_timeline_status_modifier(step)).to eq('in-progress')
+    expect(helper.user_step_switch_class(step, 'started')).to include('option--selected')
+    expect(helper.user_step_switch_class(step, 'done')).not_to include('option--selected')
+  end
+
+  it 'shows an unvisited step as incomplete' do
+    expect(helper.user_step_timeline_status_modifier(nil)).to eq('not-done')
+  end
 end

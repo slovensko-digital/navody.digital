@@ -10,14 +10,17 @@ RSpec.feature 'Admin Law Links', type: :feature do
     page.driver.browser.authorize 'admin', 'admin'
   end
 
-  def position_for_step(step_index)
-    find(:xpath, "//*[@id=\"main-content\"]/table/tbody/tr[#{step_index}]/td[1]").text
-  end
+  scenario 'link a law to a journey and show the review warning' do
+    create(:journey)
+    allow(HTTP).to receive(:get).with('https://www.slov-lex.sk/pravne-predpisy/SK/ZZ/2012/397/').and_return(<<~HTML)
+      <table>
+        <tr class="effectivenessHistoryItem"></tr>
+        <tr class="effectivenessHistoryItem" data-ucinnostod="2013-01-01" data-ucinnostdo=""
+            data-iri="/SK/ZZ/2012/397/20130101"></tr>
+      </table>
+    HTML
 
-  scenario 'As an admin I want to create Law link without breaking anything', skip: true do
-    journey = create(:journey)
-
-    visit admin_journeys_path(journey)
+    visit admin_journeys_path
 
     click_link 'Law links (0)'
     click_link 'New Journey Legal Definition'
@@ -25,7 +28,7 @@ RSpec.feature 'Admin Law Links', type: :feature do
     click_button 'Vytvoriť Journey legal definition'
     expect(page).to have_content('SK/ZZ/2012/397/20130101')
 
-    visit admin_journeys_path(journey)
+    visit admin_journeys_path
     expect(page).to have_link('Law links (1)')
     click_link('Edit')
     expect(page).to have_content('There is a problem')

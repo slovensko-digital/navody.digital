@@ -1,22 +1,20 @@
 class AltchaSolution < ApplicationRecord
   validates :algorithm, :challenge, :salt, :signature, :number, presence: true
-  attr_accessor :took
 
   def self.verify_and_save(base64encoded)
-    p = JSON.parse(Base64.decode64(base64encoded)) rescue nil
-    return false if p.nil?
+    submission = Altcha::Submission.verify(base64encoded)
+    return false unless submission
 
-    submission = Altcha::Submission.new(p)
-    return false unless submission.valid?
-
-    solution = self.new(p)
-
-    begin
-      return solution.save
-    rescue ActiveRecord::RecordNotUnique
-      # Replay attack
-      return false
-    end
+    # The unique index protects against replay across all application instances.
+    new(
+      algorithm: submission.algorithm,
+      challenge: submission.challenge,
+      salt: submission.salt,
+      signature: submission.signature,
+      number: submission.number
+    ).save
+  rescue ActiveRecord::RecordNotUnique
+    false
   end
 
   def self.cleanup

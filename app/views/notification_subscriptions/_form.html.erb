@@ -1,21 +1,24 @@
-<%= form_with model: form, id: 'new_subscription_notification_group', remote: true, local: false do |f| %>
+<% form_index = local_assigns.fetch(:form_index) { params[:notification_form_index].to_s.to_i } %>
+<% form_id = notification_form_id(form_index) %>
+<%= form_with model: form, id: form_id, namespace: form_id, local: false do |f| %>
+  <%= hidden_field_tag :notification_form_index, form_index, id: nil %>
   <div class="govuk-form-group <% if form.errors[:selected_subscription_types].any? %> govuk-form-group--error<% end %>">
     <% form.errors[:selected_subscription_types].each do |error| %>
       <span class="govuk-error-message"><%= error %></span>
     <% end %>
 
     <% if form.subscription_types.count == 1 %>
-      <%= hidden_field_tag 'notification_subscription_group[selected_subscription_types][]', form.subscription_types.first %>
-      <%= hidden_field_tag 'notification_subscription_group[subscription_types][]', form.subscription_types.first %>
+      <%= hidden_field_tag 'notification_subscription_group[selected_subscription_types][]', form.subscription_types.first, id: nil %>
+      <%= hidden_field_tag 'notification_subscription_group[subscription_types][]', form.subscription_types.first, id: nil %>
     <% else %>
       <div class="govuk-checkboxes">
         <% form.subscription_types.each_with_index do |type, index| %>
           <% subscription = NotificationSubscription::TYPES[type] %>
           <% next unless subscription %>
           <div class="govuk-checkboxes__item">
-            <%= check_box_tag 'notification_subscription_group[selected_subscription_types][]', type, form.selected_subscription_types.include?(type), {class: 'govuk-checkboxes__input', id: "notification_subscription_group_#{index}"} %>
+            <%= check_box_tag 'notification_subscription_group[selected_subscription_types][]', type, form.selected_subscription_types.include?(type), {class: 'govuk-checkboxes__input', id: f.field_id(index)} %>
             <%= f.label index, subscription[:label], class: 'govuk-label govuk-checkboxes__label govuk-label--s' %>
-            <%= hidden_field_tag 'notification_subscription_group[subscription_types][]', type %>
+            <%= hidden_field_tag 'notification_subscription_group[subscription_types][]', type, id: nil %>
             <span class="govuk-hint govuk-checkboxes__hint"><%= subscription[:hint] %></span>
           </div>
         <% end %>
@@ -24,7 +27,7 @@
   </div>
 
   <% if current_user.logged_in? %>
-    <%= hidden_field_tag 'notification_subscription_group[email]', current_user.email %>
+    <%= hidden_field_tag 'notification_subscription_group[email]', current_user.email, id: nil %>
   <% else %>
     <div class="govuk-form-group<% if form.errors[:email].any? %> govuk-form-group--error<% end %>">
       <%= f.label :email, 'Emailová adresa', class: 'govuk-label' %>
@@ -40,10 +43,10 @@
   <% end %>
 
   <div class="govuk-form-group">
-    <% if !form.journey.nil? and form.journey.blank? %>
-      <%= hidden_field_tag 'notification_subscription_group[journey_id]', form.journey.id %>
+    <% if form.journey && form.subscription_types.include?('BlankJourneySubscription') %>
+      <%= hidden_field_tag 'notification_subscription_group[journey_id]', form.journey.id, id: nil %>
     <% end %>
-    <altcha-widget hidelogo hidefooter strings="<%= JSON.dump({ 'label': 'Nie som robot', 'verifying': 'Overujem...', 'verified': 'Overené'}) %>" challengeurl="<%= altcha_url() %>"></altcha-widget>
+    <altcha-widget language="sk" configuration="<%= { hideLogo: true, hideFooter: true }.to_json %>" challenge="<%= altcha_url %>"></altcha-widget>
     <div class="altcha-error"></div>
     <%= submit_tag 'Chcem dostávať tieto notifikácie', class: 'govuk-button' %>
   </div>

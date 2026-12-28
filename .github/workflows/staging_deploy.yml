@@ -10,13 +10,12 @@ permissions:
 jobs:
   staging-deploy:
     name: Deploy to staging environment
-    # Ruby 3.2.9 is not built for ubuntu-26.04 (ubuntu-latest), only the latest 3.2.x is
     runs-on: ubuntu-24.04
     environment: staging
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -28,7 +27,7 @@ jobs:
           KAMAL_VERSION=$(ruby -rbundler -e "puts Bundler.locked_gems.specs.find { |s| s.name == 'kamal' }&.version")
           gem install kamal -v $KAMAL_VERSION
 
-      - uses: webfactory/ssh-agent@v0.9.1
+      - uses: webfactory/ssh-agent@v0.10.0
         with:
           ssh-private-key: ${{ secrets.DEV_DEPLOY_KEY }}
 

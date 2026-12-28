@@ -1,4 +1,4 @@
 <div class="notification-subscription-group">
   <%= raw content %>
-  <%= render partial: 'notification_subscriptions/form', object: group %>
+  <%= render partial: 'notification_subscriptions/form', object: group, locals: { form_index: form_index } %>
 </div>

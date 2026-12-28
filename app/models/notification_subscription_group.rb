@@ -8,6 +8,7 @@ class NotificationSubscriptionGroup
   attr_accessor :journey
 
   validates_presence_of :selected_subscription_types, message: 'Vyberte si aspoň jeden typ notifikácie'
+  validate :validate_subscription_types
   validates_presence_of :email, unless: -> { user.logged_in? }, message: 'Zadajte emailovú adresu'
   validates :email, unless: -> { user.logged_in? }, if: -> { email.present? },
             format: { with: URI::MailTo::EMAIL_REGEXP, message: "Zadajte emailovú adresu v platnom tvare, napríklad jan.novak@firma.sk" }
@@ -28,14 +29,21 @@ class NotificationSubscriptionGroup
 
   private
 
+  def validate_subscription_types
+    if (selected_subscription_types - NotificationSubscription::TYPES.keys).any?
+      errors.add(:selected_subscription_types, 'Vybraný typ notifikácie už nie je dostupný.')
+    elsif selected_subscription_types.include?('BlankJourneySubscription') && journey.nil?
+      errors.add(:selected_subscription_types, 'Návod pre vybranú notifikáciu už nie je dostupný.')
+    end
+  end
+
   def subscribe_with_confirmation
     token = SecureRandom.uuid
     subscriptions = selected_subscription_types.filter_map do |type|
       next if NotificationSubscription::TYPES[type][:transactional]
-      subscription = NotificationSubscription.find_or_initialize_by(type: type, email: email)
+      subscription = subscription_for(type)
       subscription.confirmation_token = token
       subscription.confirmation_sent_at = Time.now.utc
-      subscription.journey = journey
       subscription.save!
     end
     return if subscriptions.empty?
@@ -46,9 +54,13 @@ class NotificationSubscriptionGroup
   def subscribe_without_confirmation
     selected_subscription_types.each do |type|
       next if NotificationSubscription::TYPES[type][:transactional]
-      subscription = NotificationSubscription.find_or_initialize_by(type: type, email: user.email)
-      subscription.journey = journey
-      subscription.confirm
+      subscription_for(type).confirm
     end
+  end
+
+  def subscription_for(type)
+    attributes = { type: type, email: email }
+    attributes[:journey] = journey if type == 'BlankJourneySubscription'
+    NotificationSubscription.find_or_initialize_by(attributes)
   end
 end

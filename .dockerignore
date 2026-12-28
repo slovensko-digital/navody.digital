@@ -41,3 +41,7 @@
 /yarn-error.log
 yarn-debug.log*
 .yarn-integrity
+
+# Ignore git metadata and local environment files (they may hold secrets)
+/.git
+/.env*
