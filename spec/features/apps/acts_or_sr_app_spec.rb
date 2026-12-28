@@ -42,6 +42,9 @@ RSpec.feature 'OR SR document copies', js: true do
       XSL
     )
     visit apps_acts_or_sr_app_acts_submissions_path
+    # The consent banner is fixed to the bottom and can cover the form buttons.
+    find('.cc-dismiss').click
+    expect(page).not_to have_css('.cc-window')
     fill_in 'subject-search', with: 'Príklad'
     find('.autocomplete__option', text: 'Príklad, s.r.o.', wait: 5).click
     click_button 'Súhlasím a chcem pokračovať'
